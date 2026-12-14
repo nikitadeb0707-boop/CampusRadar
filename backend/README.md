@@ -61,7 +61,26 @@ venv/bin/python -m pytest -v
   - `422`: Validation error
   - `503`: Supabase service unavailable
 
-## Required Supabase Permissions / RLS
+### `POST /signup`
+- **Auth**: Public
+- **Request Body**: `{ "email": "student@srmist.edu.in", "password": "yourpassword123", "full_name": "Student Name", "college": "SRM KTR", "grad_year": 2028 }`
+  - `email` is trimmed and lowercased; `full_name` (required, non-empty) and `college` (optional) are trimmed; `grad_year` (optional integer) is validated; `password` must be at least 8 characters and is passed unmodified to Supabase Auth (`sign_up`).
+- **Behavior**: Calls `supabase.auth.sign_up()` with student metadata in `options.data`. A PostgreSQL `AFTER INSERT` trigger on `auth.users` (`supabase/migrations/001_create_profile_trigger.sql`) creates the corresponding row in `public.profiles` with `role = 'student'` and `is_active = true`.
+- **Responses**:
+  - `201`: Email confirmation disabled (session returned) — `{ "access_token": "...", "refresh_token": "...", "token_type": "bearer", "user": { ... } }`
+  - `202`: Email confirmation enabled (no session returned) — `{ "message": "Signup successful. Please confirm your email before logging in." }`
+  - `409`: `Email is already registered.`
+  - `422`: Validation error
+  - `500`: Profile missing after successful signup (e.g., trigger not installed)
+  - `503`: Supabase service unavailable
+
+## Required Supabase Setup & RLS
+
+1. **Profile Creation Trigger**: Run [`supabase/migrations/001_create_profile_trigger.sql`](supabase/migrations/001_create_profile_trigger.sql) manually in the Supabase SQL Editor (rollback script: [`supabase/migrations/001_create_profile_trigger_rollback.sql`](supabase/migrations/001_create_profile_trigger_rollback.sql)).
+2. **Supabase Auth Settings**:
+   - Ensure Email provider signup is enabled in **Authentication → Providers → Email**.
+   - Configure **Confirm email** according to whether you want immediate sessions (`201`) or email verification (`202`).
+3. **RLS Policies**:
 
 - **`events` table**: Allow public `SELECT` for `anon` (and `authenticated`) roles on active events:
   ```sql
