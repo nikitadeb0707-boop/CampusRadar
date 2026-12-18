@@ -9,7 +9,7 @@
 --   is left behind.
 -- - Role and is_active are always defaulted server-side ('student', true) and
 --   never read from user-supplied metadata.
-
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email TEXT;
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
