@@ -7,6 +7,7 @@ from app.models.schema import EventResponse
 EVENT_COLUMNS = (
     "id,title,category,description,organizer,"
     "deadline,event_date,registration_url,source_platform"
+    "status,submitted_by"
 )
 
 
